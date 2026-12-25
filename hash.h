@@ -1,10 +1,10 @@
 #ifndef HASH_H
 #define HASH_H
-#include "graphe.h"
+#include "graph.h"
 // --------------------------------------------
-/* 
- * node_t sera utiliser dans des liste chainer.
- * chaque sommet aura une liste chainer qui contiendra lensemble de ses voisins.
+/*
+ * node_t is used in linked lists.
+ * Each vertex has a linked list containing all its neighbors.
  */
 typedef struct node_t
 {
@@ -13,10 +13,11 @@ typedef struct node_t
 } node_t;
 // --------------------------------------------
 /*
- * Pour chaque sommet créé on lui attribuera une structure qui contiendra :
- * intdex    : son index dans le tableau de sommet "vertex_t **vertex",
- * key       : la cle du sommet,
- * neighbor  : un pointeur qui pointe vers la tete de la liste chainer associer a ce sommet,
+ * Each vertex is given a correspondence structure containing:
+ * index    : its index in the array "vertex_t **vertex",
+ * key      : the key of the vertex,
+ * neighbor : head of the neighbor list of this vertex,
+ * next     : next correspondence in the same hash bucket.
  */
 typedef struct correspondence_t
 {
@@ -26,7 +27,6 @@ typedef struct correspondence_t
     struct correspondence_t *next;
 } correspondence_t;
 // --------------------------------------------
-
 /*
  * The table itself. Internal layout: use the functions below instead of
  * reading or writing the fields, except size and capacity (read only).
@@ -42,20 +42,11 @@ typedef struct hash_t
 } hash_t;
 
 // --------------------------------------------
-struct correspondence_t;
-
 hash_t *hash_create (unsigned int capacity);
-
 int hash_push_correspondence (hash_t *hash,correspondence_t *new_correspondence_t,char *key);
-
 correspondence_t *hash_get_correspondence (hash_t *hash, char *key);
-
 int hash_delete_correspondence (hash_t *hash, char *key);
-
 int hash_show_correspondence (hash_t *hash);
-
-
-
 int hash_destroy (hash_t **hash);
 int is_NULL(char *ptr);
 hash_t *hash_resize (hash_t *hash, unsigned int capacity);

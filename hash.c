@@ -1,37 +1,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "graphe.h"
+#include "graph.h"
 #include "hash.h"
-// if ((float)(*hash)->size / (*hash)->capacity >= 0.75)  
-// static void hash_resize(hash_t ** h); 
+
 /*
- * is_NULL verifie si un pointeur est egale a NULL ou pas.
- * 
- * Il prend en argument :
- * ptr                  : un pointeur de type char.
+ * is_NULL - checks whether a pointer is NULL.
  *
- * Si le poiteur est NULL is_NULL affiche "Error" et retourne 1
- * sinon il retourne simplement 0.
+ * ptr : a char pointer.
+ *
+ * Prints "Error" and returns 1 if ptr is NULL, otherwise returns 0.
  */
 int is_NULL (char *ptr)
 {
-    if (ptr == NULL)
-    {
-        fprintf(stderr,"\nError\n");
-        return 1;
-    }
-    return 0;
+    if (ptr != NULL)
+        return 0;
+    fprintf(stderr,"\nError\n");
+    return 1;
 }
 // ----------------------------------------------------------------------------------
 /*
- * hash_index - Calcule l'index ou on doit placer entry grace a sa cléé
- * index = la somme du produit de chaque caractere (valeur dans la table ASCI) et 
- * sa position de la chaine de caractere.
- * 
- * On utilise l'operation modulo pour faire tomber l'index dans le tableau.
+ * hash_index - computes the bucket index of a key: the sum of each character
+ * value (ASCII) multiplied by its position in the string,
+ * modulo the capacity of the table.
  */
-static unsigned int hash_index (char *key,unsigned int capacity)
+static unsigned int hash_index (char *key, unsigned int capacity)
 {
     unsigned int index = 0;
     int size = strlen(key);
@@ -39,13 +32,12 @@ static unsigned int hash_index (char *key,unsigned int capacity)
         index += (i + 1) * (255 & key[i]);
     return index % capacity;
 }
-
 // ----------------------------------------------------------------------------------
-/* 
- * correspondence_init - Alloue un tableau de pointeur (correspondence_t *) de la taille de la capaciter du 
- * table de hachage et les initialyse a null 
- * 
- * correspondence_init - retourne le tableau en cas de reussite de malloc et NULL sinon.
+/*
+ * correspondence_init - allocates an array of correspondence_t pointers of the
+ * size of the table capacity and sets them to NULL.
+ *
+ * Returns the array, or NULL if malloc fails.
  */
 static correspondence_t **correspondence_init (unsigned int capacity)
 {
@@ -55,15 +47,12 @@ static correspondence_t **correspondence_init (unsigned int capacity)
         tab[i] = NULL;
     return tab;
 }
-
 // ----------------------------------------------------------------------------------
-
-/* 
- * hash_create - Alloue une structure hash et l'initialise avec sa capacite une taille nulle et
- * un tableau créé par correspondence_init
- * 
- * hash_create - retourne l'adresse de la structure alloué en cas de reussite des allocations 
- * et NULL sinon.
+/*
+ * hash_create - allocates and initializes a hash table with the given capacity,
+ * a size of zero and an array built by correspondence_init.
+ *
+ * Returns the address of the table, or NULL if an allocation fails.
  */
 hash_t *hash_create (unsigned int capacity)
 {
@@ -78,17 +67,14 @@ hash_t *hash_create (unsigned int capacity)
  
 // ----------------------------------------------------------------------------------
 /*
- * hash_push - Ajoute une correspondence dans dans la table de hachage.
- * Elle prend en argument   :
- * hash                     : la table de hachage conserner,
- * new_correspondence       : la correspondence que l'on souhaiterai ajouter,
- * key                      : la clée assigne a la correspondence,
- * 
- * Si l'un de ces elements siter ci-dessus ne correspond au norme ou 
- * que la clée donner est deja assigner a une auter correspondence 
- * deja presente dans le tableau de hachage l'ajout et ne sera pas effectuer.
- * 
- * hash_push - Retourne 1 si l'ajout a etre effectuer et 0 sinon
+ * hash_push_correspondence - adds a correspondence to the hash table.
+ *
+ * hash               : the hash table.
+ * new_correspondence : the correspondence to add.
+ * key                : its key.
+ *
+ * Nothing is added if an argument is invalid or if the key is already
+ * in the table. Returns 1 on success, otherwise 0.
  */
 int hash_push_correspondence (hash_t *hash,correspondence_t *new_correspondence,char *key)
 {
@@ -104,17 +90,13 @@ int hash_push_correspondence (hash_t *hash,correspondence_t *new_correspondence,
 
 // ----------------------------------------------------------------------------------
 /*
- * hash_get_correspondence - Retourne la correspondense assigner a la clee donner en paramettre.
- * Ces paramettre sont :
- * hash : le tableau de hachage où on cherche la correspondense.
- * key  : la clee assigne a la correspondense rechercher.
- * 
- * Si l'un de ces elements siter ci-dessus ne correspond au pas norme ou que
- * le tableau de hachage est vide la tentative de recherche ne sera pas effectuer et 
- * hash_get retourne directement NULL.
- * 
- * Si a la suit de la tentative de recherche l'element est trouve son adresse sera retourne
- * par hash_get_correspondence sinon hash_get retourne NULL;
+ * hash_get_correspondence - finds the correspondence associated with a key.
+ *
+ * hash : the hash table to search.
+ * key  : the key to look for.
+ *
+ * Returns the address of the correspondence if found. Returns NULL if it is
+ * not found, if an argument is invalid or if the table is empty.
  */
 correspondence_t *hash_get_correspondence (hash_t *hash, char *key)
 {
@@ -133,12 +115,11 @@ correspondence_t *hash_get_correspondence (hash_t *hash, char *key)
      
 // ----------------------------------------------------------------------------------
 /*
- * destroy_nodes - Libere tout les node_t d'un correspondence.
+ * destroy_nodes - frees all the nodes (node_t) of a correspondence.
  *
- * Il prend en argument :
- * correspondence       : la correspondence a qui on veut liberer les node_t.
- * 
- * destroy_nodes retourne 1 si la liberation a reussi et 0 sinon.
+ * correspondence : the correspondence whose nodes are freed.
+ *
+ * Returns 1 on success, otherwise 0.
  */
 int destroy_nodes (correspondence_t *correspondence)
 {
@@ -154,16 +135,13 @@ int destroy_nodes (correspondence_t *correspondence)
 }
 // ----------------------------------------------------------------------------------
 /*
- * hash_delete_correspondence - Supprime une correspondence par une methode untilisant un double pointeur.
- * Ces paramettre sont  :
- * hash                 : le tableau de hachage ou on veut sipprimer la correspondence.
- * key                  : la clee assigne a la correspondence conserner par la suppression.
- * 
- * Si l'un de ces elements siter ci-dessus ne correspond au pas norme ou que
- * le tableau de hachage est vide la tentative de suppression ne sera pas effectuer et 
- * hash_delete retourne directement 0.
- * 
- * hash_delete_correspondence - Retourne 1 si la suppression a ete effectuer et 0 sinon.
+ * hash_delete_correspondence - removes a correspondence, using a double pointer.
+ *
+ * hash : the hash table.
+ * key  : key of the correspondence to remove.
+ *
+ * Returns 1 if it was removed. Returns 0 otherwise, or if an argument is
+ * invalid or the table is empty.
  */
 int hash_delete_correspondence (hash_t *hash, char *key)
 {
@@ -189,13 +167,11 @@ int hash_delete_correspondence (hash_t *hash, char *key)
 
 // ----------------------------------------------------------------------------------
 /*
- * duplicate_correspondence - duplique un correspondence et retourne l'adresse de la copie dupliquer
+ * duplicate_correspondence - duplicates a correspondence.
  *
- * Il prend en argument :
- * correspondence       : l'adresse de la correspondence à dupliquer.
- * 
- * Si la duplication a correctement ete effectuer duplicate_correspondence retourne l'adresse 
- * de la copie, sinon elle retourne NULL.
+ * correspondence : the correspondence to duplicate.
+ *
+ * Returns the address of the copy, or NULL on failure.
  */
 static correspondence_t *duplicate_correspondence (correspondence_t *correspondence)
 {
@@ -210,15 +186,13 @@ static correspondence_t *duplicate_correspondence (correspondence_t *corresponde
 // ----------------------------------------------------------------------------------
 
 /*
- * hash_copy_correspondense - Place une liste chainer de correspondense dans une tableau de hachage
- * grace a la recurresivite.
- * Il prend en argument :
- * correspondence       : le correspondence actuel a placer.
- * hash                 : le tableau de hashage ou on doit placer la liste.
- * 
- * Si hash est null la tentative de placement ne s'effectuera pas.
- * 
- * hash_copy_correspondense - Retourne 1 si le placement a totalement ete effectuer et 0 sinon.
+ * hash_copy_entry - recursively inserts a linked list of correspondences
+ * into a hash table.
+ *
+ * correspondence : the current correspondence.
+ * hash           : the destination table.
+ *
+ * Returns 1 if the whole list was inserted, otherwise 0.
  */
 static int hash_copy_entry (correspondence_t *correspondence, hash_t *hash)
 {
@@ -231,13 +205,12 @@ static int hash_copy_entry (correspondence_t *correspondence, hash_t *hash)
 
 // ----------------------------------------------------------------------------------
 /*
- * soft_destroy - libere toute le tableau de hachage ainsi que ses composantes et
- * saut les noeud (node_t).
- * 
- * Il prend comme argument  :
- * hash                     : l'adresse du tableau de hachage a liberer.
- * 
- * soft_destroy - Retourne 1 si la liberation a reussi et 0 sinon.
+ * soft_destroy - frees the hash table and its content,
+ * but keeps the nodes (node_t).
+ *
+ * hash : the table to free.
+ *
+ * Returns 1 on success, otherwise 0.
  */
 
 int soft_destroy (hash_t *hash)
@@ -259,17 +232,13 @@ int soft_destroy (hash_t *hash)
 }
 // ----------------------------------------------------------------------------------
 /*
- * hash_resize - Cree une nouvelle table de hachage avec une capacity au moins
- * 02 foix superieur a la capacity du tableau precedent. 
- * Copie toutes les correspondanses stocké dans l'ancien tableau dans le nouveau 
- * 
- * Les arguments de hash_resize sont :
- * hast         : l'adresse du pointeur de l'ancien tableau de hachage.
- * capacity     : la capacité du nouveau tableau de hachage 
- *                (il doit etre au moins 02 foix a la capacite de l'ancien).
- * 
- * hash_resize - Retourne l'adresse du nouveau tableau si la creation du nouveau 
- * tableau a reussie et NULL sinon.
+ * hash_resize - creates a new hash table whose capacity is at least twice the
+ * previous one and copies all the correspondences into it.
+ *
+ * hash     : the old table.
+ * capacity : capacity of the new table.
+ *
+ * Returns the address of the new table, or NULL on failure.
  */
 hash_t *hash_resize (hash_t *hash, unsigned int capacity)
 {
@@ -289,39 +258,36 @@ hash_t *hash_resize (hash_t *hash, unsigned int capacity)
 // ----------------------------------------------------------------------------------
 
 /*
- * correspondence_destroy - libere iterativement une liste chainer de correspondence 
- * par un free, donc les correspondenses doit imperativement avoir ete cree par 
- * une fonction d'allocation (malloc(), realloc()...)
- * 
- * il prend comme argument  :
- * correspondense           : la correspondense actuel a libere.
- * 
- * correspondence_destroy retourne le nombre de correspondent qu'il a liberee.
+ * correspondence_destroy - iteratively frees a linked list of correspondences.
+ * They must have been created by an allocation function (malloc, realloc...).
+ *
+ * correspondence : head of the list.
+ *
+ * Returns the number of correspondences freed.
  */
-static unsigned int correspondence_destroy (correspondence_t *correspondense)
+static unsigned int correspondence_destroy (correspondence_t *correspondence)
 {
-    unsigned int num_correspondense_deleted = 0;
-    while (correspondense != NULL)
+    unsigned int num_correspondence_deleted = 0;
+    while (correspondence != NULL)
     {
-        correspondence_t *tmp_correspondense = correspondense;
-        correspondense = correspondense->next;
-        destroy_nodes(tmp_correspondense);
-        free(tmp_correspondense);
-        num_correspondense_deleted++;
+        correspondence_t *tmp_correspondence = correspondence;
+        correspondence = correspondence->next;
+        destroy_nodes(tmp_correspondence);
+        free(tmp_correspondence);
+        num_correspondence_deleted++;
     }
-    return num_correspondense_deleted;
+    return num_correspondence_deleted;
 }
 
 // ----------------------------------------------------------------------------------
 
 /*
- * hash_destroy - libere toute le tableau de hachage ainsi que ses composantes et
- * met le pointeur du tableau de hachage a NULL.
- * 
- * Il prend comme argument  :
- * hash                     : l'adresse du pointeur du tableau de hachage a liberer.
- * 
- * hash_destroy - Retourne 1 si la liberation a reussi (dans sa totalite) et 0 sinon.
+ * hash_destroy - frees the hash table and its content, and sets the pointer
+ * to the table to NULL.
+ *
+ * hash : address of the table pointer.
+ *
+ * Returns 1 if everything was freed, otherwise 0.
  */
 int hash_destroy (hash_t **hash)
 {
@@ -329,31 +295,31 @@ int hash_destroy (hash_t **hash)
     unsigned int size_hash = (*hash)->size;
     hash_t *tmp = *hash;
     *hash = NULL;
-    unsigned int num_of_all_correspondense_delete = 0;
+    unsigned int num_of_all_correspondence_delete = 0;
     for (unsigned int i = 0; i < tmp->capacity; i++)
         if (tmp->tab_correspondence[i] != NULL)
-            num_of_all_correspondense_delete +=
+            num_of_all_correspondence_delete +=
             correspondence_destroy(tmp->tab_correspondence[i]);
     free(tmp->tab_correspondence);    
     free(tmp);
-    if (num_of_all_correspondense_delete == size_hash) return 1;   
+    if (num_of_all_correspondence_delete == size_hash) return 1;   
     return 0;
 }
 
 // ----------------------------------------------------------------------------------
 
 /*
- * correspondence_show - Montre les information contenue dans les correspondances contenue
- * par une liste chainer.
- * Il prend comme argument  :
- * correspondence           : la tete de la liste chainer.
- * capacity                 : la capacite de la table de hash.
- * 
- * correspondence_show - renvoie le nombre de correspondence dont il a afficher les information.
+ * correspondence_show - prints the information of the correspondences of a
+ * linked list.
+ *
+ * correspondence : head of the list.
+ * capacity       : capacity of the hash table.
+ *
+ * Returns the number of correspondences printed.
  */
 static int correspondence_show (correspondence_t *correspondence, int capacity)
 {
-    unsigned int num_correspondense_showed = 0;
+    unsigned int num_correspondence_showed = 0;
     while (correspondence != NULL)
     {
         printf("\n=======================================================\n");
@@ -361,34 +327,30 @@ static int correspondence_show (correspondence_t *correspondence, int capacity)
         printf("Key : %s, ", correspondence->key);
         printf("Index dans la vertex : %d.\n", correspondence->index);
         printf("=======================================================\n");
-        num_correspondense_showed++;
+        num_correspondence_showed++;
         correspondence = correspondence->next;
     }
-    return num_correspondense_showed;
+    return num_correspondence_showed;
 }
 
 // ----------------------------------------------------------------------------------
 
 /*
- *  hash_show_correspondence - Montre tout les information stocké dans le tableau de hachage.
+ * hash_show_correspondence - prints everything stored in the hash table.
  *
- * Il prend comme argument  :
- * hash                     : l'adresse du tableau de hachage.
- * 
- * hash_show_correspondence - Retourne 1 si les information du tableau on ete afficher de leur totalite
- *              et 0 sinon.
+ * hash : the hash table.
+ *
+ * Returns 1 if all the entries were printed, otherwise 0.
  */
 int hash_show_correspondence (hash_t *hash)
 {
     if (hash == NULL) return 0;
     printf("size = %d, capacity = %d\n", hash->size, hash->capacity);
-    unsigned int num_of_all_correspondense_showed = 0;
+    unsigned int num_of_all_correspondence_showed = 0;
     for (unsigned int i = 0; i < hash->capacity; i++)
         if (hash->tab_correspondence[i] != NULL)
-            num_of_all_correspondense_showed += correspondence_show(hash->tab_correspondence[i], hash->capacity);
-    if (num_of_all_correspondense_showed == hash->size)
+            num_of_all_correspondence_showed += correspondence_show(hash->tab_correspondence[i], hash->capacity);
+    if (num_of_all_correspondence_showed == hash->size)
         return 1;
     return 0;            
 }
-
-
